@@ -1,0 +1,44 @@
+/* You can add global styles to this file, and also import other style files */
+
+/* Global Buttons */
+.btn {
+  padding: 0.6rem 1.1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(102,126,234,0.4);
+}
+.btn-outline {
+  border: 2px solid #667eea;
+  color: #667eea;
+  background: transparent;
+}
+.btn-outline:hover:not(:disabled) {
+  background: #667eea;
+  color: white;
+}
+.btn-secondary {
+  background: #48bb78;
+  color: white;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: #38a169;
+}
+.btn-disabled {
+  background: #e2e8f0;
+  color: #a0aec0;
+  cursor: not-allowed;
+}

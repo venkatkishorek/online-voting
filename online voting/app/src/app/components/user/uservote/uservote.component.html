@@ -1,0 +1,305 @@
+<div class="uservote-container">
+  <!-- Header Section -->
+  <header class="vote-header">
+    <div class="header-content">
+      <div class="header-left">
+        <a routerLink="/user" class="back-link">
+          <i class="back-icon">←</i>
+          Back to Dashboard
+        </a>
+        <h1>Vote on Polls</h1>
+        <p class="header-subtitle">Participate in active polls and make your voice heard</p>
+      </div>
+      <div class="header-right">
+        <div class="user-info" *ngIf="currentUser$()">
+          <div class="user-avatar">
+            <span class="avatar-text">{{ currentUser$()!.username.charAt(0).toUpperCase() }}</span>
+          </div>
+          <div class="user-details">
+            <span class="username">{{ currentUser$()!.username }}</span>
+            <span class="user-role">{{ currentUser$()!.role }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stats Section -->
+  <section class="stats-section">
+    <div class="stats-container">
+      <div class="stat-card">
+        <div class="stat-icon">🗳️</div>
+        <div class="stat-content">
+          <span class="stat-number">{{ activePollsCount() }}</span>
+          <span class="stat-label">Active Polls</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-content">
+          <span class="stat-number">{{ votedPollsCount() }}</span>
+          <span class="stat-label">Voted</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-content">
+          <span class="stat-number">{{ totalPollsCount() }}</span>
+          <span class="stat-label">Total Polls</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search and Filter Section -->
+  <section class="controls-section">
+    <div class="controls-container">
+      <div class="search-container">
+        <div class="search-box">
+          <i class="search-icon">🔍</i>
+          <input
+            type="text"
+            placeholder="Search polls..."
+            [value]="searchTerm()"
+            (input)="onSearchChange($event)"
+            class="search-input"
+          >
+        </div>
+      </div>
+      
+      <div class="filter-container">
+        <select 
+          [value]="filterStatus()" 
+          (change)="onFilterChange($event)"
+          class="filter-select"
+        >
+          <option value="all">All Polls</option>
+          <option value="active">Active Only</option>
+          <option value="expired">Expired</option>
+          <option value="voted">Voted</option>
+        </select>
+        
+        <button 
+          (click)="clearFilters()" 
+          class="clear-btn"
+          [disabled]="searchTerm() === '' && filterStatus() === 'all'"
+        >
+          <i class="clear-icon">✕</i>
+          Clear
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Polls Grid -->
+  <section class="polls-section">
+    <div class="polls-container">
+      <div class="polls-grid">
+        <div 
+          *ngFor="let poll of filteredPolls()" 
+          class="poll-card"
+          [class.voted]="hasUserVoted(poll)"
+          [class.inactive]="!canVote(poll)"
+          (click)="canVote(poll) ? selectPoll(poll) : viewResults(poll)"
+        >
+          <div class="poll-header">
+            <h3 class="poll-title">{{ poll.title }}</h3>
+            <div class="poll-badges">
+              <span class="poll-status" [class]="getPollStatusClass(poll)">
+                {{ getPollStatus(poll) }}
+              </span>
+              <span *ngIf="hasUserVoted(poll)" class="voted-badge">
+                ✓ Voted
+              </span>
+            </div>
+          </div>
+          
+          <p class="poll-description">{{ poll.description }}</p>
+          
+          <div class="poll-meta">
+            <div class="poll-stats">
+              <div class="stat-item">
+                <span class="stat-value">{{ poll.totalVotes }}</span>
+                <span class="stat-label">votes</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">{{ poll.options.length }}</span>
+                <span class="stat-label">options</span>
+              </div>
+              <div class="stat-item" *ngIf="poll.expiresAt">
+                <span class="stat-value">{{ getTimeRemaining(poll) }}</span>
+                <span class="stat-label">remaining</span>
+              </div>
+            </div>
+            
+            <div class="poll-date">
+              <span class="date-label">Created:</span>
+              <span class="date-value">{{ formatDate(poll.createdAt) }}</span>
+            </div>
+          </div>
+
+          <div class="poll-actions">
+            <button 
+              *ngIf="!canVote(poll) && hasUserVoted(poll)"
+              (click)="viewResults(poll)" 
+              class="btn btn-outline"
+            >
+              <i class="btn-icon">📊</i>
+              View Results
+            </button>
+            <button 
+              *ngIf="!canVote(poll) && !hasUserVoted(poll)"
+              (click)="viewResults(poll)" 
+              class="btn btn-secondary"
+            >
+              <i class="btn-icon">👁️</i>
+              View Results
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="filteredPolls().length === 0" class="empty-state">
+          <div class="empty-icon">🗳️</div>
+          <h3>No Polls Found</h3>
+          <p *ngIf="searchTerm() || filterStatus() !== 'all'">
+            No polls match your current search and filter criteria.
+          </p>
+          <p *ngIf="!searchTerm() && filterStatus() === 'all'">
+            There are currently no polls available for voting.
+          </p>
+          <button (click)="clearFilters()" class="btn btn-primary" *ngIf="searchTerm() || filterStatus() !== 'all'">
+            Clear Filters
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Voting Modal -->
+  <div *ngIf="selectedPoll()" class="modal-overlay" (click)="closePollDetails()">
+    <div class="modal-content voting-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ selectedPoll()!.title }}</h2>
+        <button class="close-btn" (click)="closePollDetails()">&times;</button>
+      </div>
+      
+      <div class="modal-body">
+        <p class="poll-description">{{ selectedPoll()!.description }}</p>
+        
+        <!-- Voting Form -->
+        <div *ngIf="!showResults()" class="voting-form">
+          <h3>Select your choice:</h3>
+          <div class="voting-options">
+            <label 
+              *ngFor="let option of selectedPoll()!.options" 
+              class="voting-option"
+              [class.selected]="selectedOption() === option.id"
+            >
+              <input
+                type="radio"
+                [value]="option.id"
+                [(ngModel)]="selectedOption"
+                name="pollOption"
+                class="option-radio"
+              >
+              <span class="option-text">{{ option.text }}</span>
+            </label>
+          </div>
+
+          <div class="voting-actions">
+            <button 
+              (click)="closePollDetails()" 
+              class="btn btn-outline"
+            >
+              Cancel
+            </button>
+            <button 
+              (click)="submitVote()" 
+              [disabled]="!selectedOption() || isLoading()"
+              class="btn btn-primary"
+            >
+              <i class="btn-icon" *ngIf="!isLoading()">🗳️</i>
+              <i class="btn-icon loading" *ngIf="isLoading()">⏳</i>
+              {{ isLoading() ? 'Submitting...' : 'Submit Vote' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Results View -->
+        <div *ngIf="showResults()" class="results-view">
+          <div class="results-header">
+            <h3>Poll Results</h3>
+            <div class="results-stats">
+              <span class="total-votes">{{ selectedPoll()!.totalVotes }} total votes</span>
+            </div>
+          </div>
+
+          <div class="results-options">
+            <div 
+              *ngFor="let option of selectedPoll()!.options; let i = index" 
+              class="result-option"
+              [class.top-option]="i < 3"
+            >
+              <div class="result-rank">
+                <span class="rank-icon">{{ getRankIcon(getOptionRank(option, selectedPoll()!)) }}</span>
+              </div>
+              
+              <div class="result-content">
+                <div class="result-header">
+                  <span class="option-text">{{ option.text }}</span>
+                  <div class="option-stats">
+                    <span class="vote-count">{{ option.votes }} votes</span>
+                    <span class="percentage">{{ option.percentage }}%</span>
+                  </div>
+                </div>
+                
+                <div class="result-bar-container">
+                  <div 
+                    class="result-bar" 
+                    [style.width.%]="option.percentage"
+                    [class.winning-bar]="i === 0"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-summary">
+            <div class="summary-item">
+              <span class="summary-label">Total Votes</span>
+              <span class="summary-value">{{ selectedPoll()!.totalVotes }}</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Options</span>
+              <span class="summary-value">{{ selectedPoll()!.options.length }}</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Status</span>
+              <span class="summary-value" [class]="getPollStatusClass(selectedPoll()!)">
+                {{ getPollStatus(selectedPoll()!) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="results-actions">
+            <button 
+              (click)="closePollDetails()" 
+              class="btn btn-primary"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success/Error Messages -->
+  <div class="message-container" *ngIf="showSuccessMessage() || showErrorMessage()">
+    <div class="message" [class.success]="showSuccessMessage()" [class.error]="showErrorMessage()">
+      <i class="message-icon">{{ showSuccessMessage() ? '✓' : '⚠' }}</i>
+      <span>{{ message() }}</span>
+    </div>
+  </div>
+</div>

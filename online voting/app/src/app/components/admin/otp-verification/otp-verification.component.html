@@ -1,0 +1,172 @@
+<div class="otp-verification-container">
+  <div class="otp-verification-card">
+    <!-- Header -->
+    <div class="otp-header">
+      <div class="otp-icon">🔐</div>
+      <h1>OTP Verification</h1>
+      <p class="otp-subtitle">Secure verification for your voting system</p>
+    </div>
+
+    <!-- Email Form -->
+    <div class="otp-form-section" *ngIf="!showOTPForm()">
+      <form (ngSubmit)="onGenerateOTP()" class="otp-form">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input
+            type="email"
+            id="email"
+            [value]="email()"
+            (input)="onEmailChange($any($event.target).value)"
+            placeholder="Enter your email address"
+            class="form-input"
+            [class.error]="email() && !isEmailValid()"
+            required
+          />
+          <div class="error-message" *ngIf="email() && !isEmailValid()">
+            Please enter a valid email address
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="purpose">Verification Purpose</label>
+          <select
+            id="purpose"
+            [value]="purpose()"
+            (change)="onPurposeChange($any($event.target).value)"
+            class="form-select"
+          >
+            <option value="login">Login Verification</option>
+            <option value="registration">Registration Verification</option>
+            <option value="password-reset">Password Reset</option>
+            <option value="vote-verification">Vote Verification</option>
+          </select>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="!canGenerateOTP()"
+          [class.loading]="isLoading()"
+        >
+          <span *ngIf="!isLoading()">Send OTP</span>
+          <span *ngIf="isLoading()" class="loading-spinner">⏳ Sending...</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- OTP Verification Form -->
+    <div class="otp-form-section" *ngIf="showOTPForm()">
+      <div class="otp-info">
+        <div class="otp-sent-info">
+          <div class="info-icon">📧</div>
+          <div class="info-text">
+            <h3>OTP Sent Successfully!</h3>
+            <p>We've sent a 6-digit verification code to <strong>{{ email() }}</strong></p>
+            <p class="purpose-text">Purpose: {{ getPurposeDisplayName(purpose()) }}</p>
+          </div>
+        </div>
+
+        <div class="otp-status" *ngIf="timeRemaining() > 0">
+          <div class="status-item">
+            <span class="status-label">Time Remaining:</span>
+            <span class="status-value time">{{ formatTimeRemaining() }}</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Attempts Left:</span>
+            <span class="status-value attempts">{{ attemptsRemaining() }}</span>
+          </div>
+        </div>
+      </div>
+
+      <form (ngSubmit)="onVerifyOTP()" class="otp-form">
+        <div class="form-group">
+          <label for="otp">Enter Verification Code</label>
+          <div class="otp-input-container">
+            <input
+              type="text"
+              id="otp"
+              [value]="otp()"
+              (input)="onOTPChange($any($event.target).value)"
+              placeholder="000000"
+              class="otp-input"
+              maxlength="6"
+              [class.error]="otp() && !isOTPValid()"
+              required
+            />
+            <div class="otp-input-hint">Enter 6-digit code</div>
+          </div>
+          <div class="error-message" *ngIf="otp() && !isOTPValid()">
+            Please enter a valid 6-digit code
+          </div>
+        </div>
+
+        <div class="otp-actions">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="!canVerifyOTP()"
+            [class.loading]="isLoading()"
+          >
+            <span *ngIf="!isLoading()">Verify OTP</span>
+            <span *ngIf="isLoading()" class="loading-spinner">⏳ Verifying...</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="onResendOTP()"
+            [disabled]="!canResend() || isLoading()"
+          >
+            Resend OTP
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Messages -->
+    <div class="message-container">
+      <div class="success-message" *ngIf="successMessage()">
+        <div class="message-icon">✅</div>
+        <span>{{ successMessage() }}</span>
+      </div>
+      
+      <div class="error-message" *ngIf="errorMessage()">
+        <div class="message-icon">❌</div>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="otp-actions-footer">
+      <button
+        type="button"
+        class="btn btn-outline"
+        (click)="onResetForm()"
+        *ngIf="showOTPForm()"
+      >
+        Start Over
+      </button>
+      
+      <button
+        type="button"
+        class="btn btn-outline"
+        (click)="onBackToLogin()"
+      >
+        Back to Login
+      </button>
+    </div>
+
+    <!-- Help Section -->
+    <div class="otp-help">
+      <h4>Need Help?</h4>
+      <ul>
+        <li>Check your email inbox and spam folder</li>
+        <li>Make sure you entered the correct email address</li>
+        <li>OTP is valid for 5 minutes only</li>
+        <li>You have 3 attempts to enter the correct OTP</li>
+        <li>Contact support if you continue to have issues</li>
+      </ul>
+    </div>
+  </div>
+</div>
+

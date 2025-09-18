@@ -1,0 +1,351 @@
+<div class="profile-container">
+  <!-- Navigation Header -->
+  <header class="profile-header">
+    <div class="header-content">
+      <div class="header-left">
+        <a routerLink="/user" class="back-link">
+          <i class="back-icon">←</i>
+          Back to Dashboard
+        </a>
+        <h1>User Profile</h1>
+      </div>
+      <div class="header-right">
+        <div class="user-info">
+          <span class="welcome-text">Welcome, {{ getFullName() }}!</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Success/Error Messages -->
+  <div class="message-container" *ngIf="showSuccessMessage() || showErrorMessage()">
+    <div class="message" [class.success]="showSuccessMessage()" [class.error]="showErrorMessage()">
+      <i class="message-icon">{{ showSuccessMessage() ? '✓' : '⚠' }}</i>
+      <span>{{ message() }}</span>
+    </div>
+  </div>
+
+  <!-- Profile Content -->
+  <div class="profile-content">
+    <div class="profile-layout">
+      <!-- Profile Sidebar -->
+      <aside class="profile-sidebar">
+        <div class="profile-card">
+          <div class="profile-image-container">
+            <div class="profile-image" *ngIf="profile().profileImage; else noImage">
+              <img [src]="profile().profileImage" [alt]="getFullName()">
+            </div>
+            <ng-template #noImage>
+              <div class="profile-avatar">
+                <span class="avatar-text">{{ getInitials() }}</span>
+              </div>
+            </ng-template>
+            
+            <div class="image-actions" *ngIf="isEditing()">
+              <label for="profileImageInput" class="image-upload-btn">
+                <i class="upload-icon">📷</i>
+                Change Photo
+              </label>
+              <input 
+                type="file" 
+                id="profileImageInput" 
+                accept="image/*" 
+                (change)="onFileSelected($event)"
+                style="display: none;"
+              >
+              <button 
+                type="button" 
+                class="image-remove-btn" 
+                (click)="removeProfileImage()"
+                *ngIf="profile().profileImage"
+              >
+                <i class="remove-icon">🗑</i>
+              </button>
+            </div>
+          </div>
+          
+          <div class="profile-info">
+            <h2 class="profile-name">{{ getFullName() }}</h2>
+            <p class="profile-username">@{{ profile().username }}</p>
+            <p class="profile-email">{{ profile().email }}</p>
+            
+            <div class="profile-stats">
+              <div class="stat-item">
+                <span class="stat-label">Member Since</span>
+                <span class="stat-value">{{ getMemberSince() }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Last Updated</span>
+                <span class="stat-value">{{ getLastUpdated() }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <h3>Quick Actions</h3>
+          <div class="action-buttons">
+            <a routerLink="/user" class="action-btn">
+              <i class="action-icon">🏠</i>
+              Dashboard
+            </a>
+            <a routerLink="/user/vote" class="action-btn">
+              <i class="action-icon">🗳️</i>
+              Vote
+            </a>
+            <button class="action-btn" (click)="startEditing()" *ngIf="!isEditing()">
+              <i class="action-icon">✏️</i>
+              Edit Profile
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Profile Form -->
+      <main class="profile-main">
+        <div class="profile-form-container">
+          <div class="form-header">
+            <h2>Profile Information</h2>
+            <div class="form-actions" *ngIf="!isEditing()">
+              <button class="btn btn-primary" (click)="startEditing()">
+                <i class="btn-icon">✏️</i>
+                Edit Profile
+              </button>
+            </div>
+            <div class="form-actions" *ngIf="isEditing()">
+              <button class="btn btn-outline" (click)="cancelEditing()" [disabled]="isLoading()">
+                Cancel
+              </button>
+              <button class="btn btn-primary" (click)="saveProfile()" [disabled]="isLoading()">
+                <i class="btn-icon" *ngIf="!isLoading()">💾</i>
+                <i class="btn-icon loading" *ngIf="isLoading()">⏳</i>
+                {{ isLoading() ? 'Saving...' : 'Save Changes' }}
+              </button>
+            </div>
+          </div>
+
+          <form class="profile-form" [class.editing]="isEditing()">
+            <!-- Personal Information Section -->
+            <section class="form-section">
+              <h3 class="section-title">Personal Information</h3>
+              
+              <div class="form-row">
+                <div class="form-group" [class.error]="hasError('firstName')">
+                  <label for="firstName">First Name *</label>
+                  <input
+                    type="text"
+                    id="firstName"
+                    [(ngModel)]="profile().firstName"
+                    name="firstName"
+                    class="form-input"
+                    [readonly]="!isEditing()"
+                    placeholder="Enter your first name"
+                  >
+                  <span class="error-message" *ngIf="hasError('firstName')">
+                    {{ getError('firstName') }}
+                  </span>
+                </div>
+                
+                <div class="form-group" [class.error]="hasError('lastName')">
+                  <label for="lastName">Last Name *</label>
+                  <input
+                    type="text"
+                    id="lastName"
+                    [(ngModel)]="profile().lastName"
+                    name="lastName"
+                    class="form-input"
+                    [readonly]="!isEditing()"
+                    placeholder="Enter your last name"
+                  >
+                  <span class="error-message" *ngIf="hasError('lastName')">
+                    {{ getError('lastName') }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="form-group" [class.error]="hasError('email')">
+                <label for="email">Email Address *</label>
+                <input
+                  type="email"
+                  id="email"
+                  [(ngModel)]="profile().email"
+                  name="email"
+                  class="form-input"
+                  [readonly]="!isEditing()"
+                  placeholder="Enter your email address"
+                >
+                <span class="error-message" *ngIf="hasError('email')">
+                  {{ getError('email') }}
+                </span>
+              </div>
+
+              <div class="form-group" [class.error]="hasError('phone')">
+                <label for="phone">Phone Number</label>
+                <input
+                  type="tel"
+                  id="phone"
+                  [(ngModel)]="profile().phone"
+                  name="phone"
+                  class="form-input"
+                  [readonly]="!isEditing()"
+                  placeholder="Enter your phone number"
+                >
+                <span class="error-message" *ngIf="hasError('phone')">
+                  {{ getError('phone') }}
+                </span>
+              </div>
+
+              <div class="form-group">
+                <label for="dateOfBirth">Date of Birth</label>
+                <input
+                  type="date"
+                  id="dateOfBirth"
+                  [(ngModel)]="profile().dateOfBirth"
+                  name="dateOfBirth"
+                  class="form-input"
+                  [readonly]="!isEditing()"
+                >
+              </div>
+            </section>
+
+            <!-- Address Information Section -->
+            <section class="form-section">
+              <h3 class="section-title">Address Information</h3>
+              
+              <div class="form-group">
+                <label for="address">Street Address</label>
+                <input
+                  type="text"
+                  id="address"
+                  [(ngModel)]="profile().address"
+                  name="address"
+                  class="form-input"
+                  [readonly]="!isEditing()"
+                  placeholder="Enter your street address"
+                >
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="city">City</label>
+                  <input
+                    type="text"
+                    id="city"
+                    [(ngModel)]="profile().city"
+                    name="city"
+                    class="form-input"
+                    [readonly]="!isEditing()"
+                    placeholder="Enter your city"
+                  >
+                </div>
+                
+                <div class="form-group">
+                  <label for="state">State</label>
+                  <input
+                    type="text"
+                    id="state"
+                    [(ngModel)]="profile().state"
+                    name="state"
+                    class="form-input"
+                    [readonly]="!isEditing()"
+                    placeholder="Enter your state"
+                  >
+                </div>
+                
+                <div class="form-group" [class.error]="hasError('zipCode')">
+                  <label for="zipCode">ZIP Code</label>
+                  <input
+                    type="text"
+                    id="zipCode"
+                    [(ngModel)]="profile().zipCode"
+                    name="zipCode"
+                    class="form-input"
+                    [readonly]="!isEditing()"
+                    placeholder="Enter your ZIP code"
+                  >
+                  <span class="error-message" *ngIf="hasError('zipCode')">
+                    {{ getError('zipCode') }}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Bio Section -->
+            <section class="form-section">
+              <h3 class="section-title">About Me</h3>
+              
+              <div class="form-group">
+                <label for="bio">Bio</label>
+                <textarea
+                  id="bio"
+                  [(ngModel)]="profile().bio"
+                  name="bio"
+                  class="form-textarea"
+                  [readonly]="!isEditing()"
+                  placeholder="Tell us about yourself..."
+                  rows="4"
+                ></textarea>
+              </div>
+            </section>
+
+            <!-- Preferences Section -->
+            <section class="form-section" *ngIf="isEditing()">
+              <h3 class="section-title">Notification Preferences</h3>
+              
+              <div class="preferences-grid">
+                <div class="preference-item">
+                  <label class="preference-label">
+                    <input
+                      type="checkbox"
+                      [(ngModel)]="profile().preferences.notifications"
+                      name="notifications"
+                      class="preference-checkbox"
+                    >
+                    <span class="checkbox-custom"></span>
+                    <span class="preference-text">
+                      <strong>General Notifications</strong>
+                      <small>Receive general system notifications</small>
+                    </span>
+                  </label>
+                </div>
+                
+                <div class="preference-item">
+                  <label class="preference-label">
+                    <input
+                      type="checkbox"
+                      [(ngModel)]="profile().preferences.emailUpdates"
+                      name="emailUpdates"
+                      class="preference-checkbox"
+                    >
+                    <span class="checkbox-custom"></span>
+                    <span class="preference-text">
+                      <strong>Email Updates</strong>
+                      <small>Receive updates via email</small>
+                    </span>
+                  </label>
+                </div>
+                
+                <div class="preference-item">
+                  <label class="preference-label">
+                    <input
+                      type="checkbox"
+                      [(ngModel)]="profile().preferences.smsUpdates"
+                      name="smsUpdates"
+                      class="preference-checkbox"
+                    >
+                    <span class="checkbox-custom"></span>
+                    <span class="preference-text">
+                      <strong>SMS Updates</strong>
+                      <small>Receive updates via SMS</small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </section>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>

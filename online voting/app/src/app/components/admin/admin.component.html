@@ -1,0 +1,189 @@
+<div class="admin-container">
+  <!-- Header -->
+  <header class="admin-header">
+    <div class="header-content">
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="toggleCreateForm()">
+          {{ showCreateForm() ? 'Cancel' : 'Create New Poll' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Create/Edit Poll Form -->
+  <div *ngIf="showCreateForm()" class="form-section">
+    <div class="form-container">
+      <h2>{{ editingPoll() ? 'Edit Poll' : 'Create New Poll' }}</h2>
+      
+      <form (ngSubmit)="editingPoll() ? updatePoll() : createPoll()" class="poll-form">
+        <div class="form-group">
+          <label for="title">Poll Title *</label>
+          <input
+            type="text"
+            id="title"
+            [(ngModel)]="newPoll().title"
+            name="title"
+            placeholder="Enter poll title"
+            required
+            class="form-input"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description *</label>
+          <textarea
+            id="description"
+            [(ngModel)]="newPoll().description"
+            name="description"
+            placeholder="Enter poll description"
+            rows="3"
+            required
+            class="form-textarea"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Poll Options *</label>
+          <div class="options-container">
+            <div 
+              *ngFor="let option of newPoll().options; let i = index" 
+              class="option-input-group"
+            >
+              <input
+                type="text"
+                [(ngModel)]="newPoll().options[i].text"
+                name="option{{i}}"
+                placeholder="Option {{i + 1}}"
+                class="form-input option-input"
+              >
+              <button
+                type="button"
+                (click)="removeOption(i)"
+                [disabled]="newPoll().options.length <= 2"
+                class="remove-btn"
+              >
+                ×
+              </button>
+            </div>
+            <button
+              type="button"
+              (click)="addOption()"
+              class="add-option-btn"
+            >
+              + Add Option
+            </button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="expiresAt">Expiration Date (Optional)</label>
+            <input
+              type="datetime-local"
+              id="expiresAt"
+              [(ngModel)]="newPoll().expiresAt"
+              name="expiresAt"
+              class="form-input"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="newPoll().isActive"
+                name="isActive"
+                class="checkbox-input"
+              >
+              <span class="checkbox-text">Active Poll</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" (click)="cancelEdit()" class="btn btn-outline">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary">
+            {{ editingPoll() ? 'Update Poll' : 'Create Poll' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Polls Management -->
+  <section class="polls-management">
+    <div class="section-header">
+      <h2>Manage Polls</h2>
+      <div class="polls-stats">
+        <span class="stat">Total: {{ polls$().length }}</span>
+        <span class="stat">Active: {{ activePollsCount() }}</span>
+        <span class="stat">Total Votes: {{ totalVotes() }}</span>
+      </div>
+    </div>
+
+    <div class="polls-list">
+      <div *ngFor="let poll of polls$()" class="poll-management-card">
+        <div class="poll-info">
+          <div class="poll-header">
+            <h3>{{ poll.title }}</h3>
+            <span class="poll-status" [class]="getPollStatusClass(poll)">
+              {{ getPollStatus(poll) }}
+            </span>
+          </div>
+          <p class="poll-description">{{ poll.description }}</p>
+          
+          <div class="poll-meta">
+            <div class="meta-item">
+              <strong>Created:</strong> {{ poll.createdAt | date:'short' }}
+            </div>
+            <div class="meta-item">
+              <strong>Options:</strong> {{ poll.options.length }}
+            </div>
+            <div class="meta-item">
+              <strong>Votes:</strong> {{ poll.totalVotes }}
+            </div>
+            <div *ngIf="poll.expiresAt" class="meta-item">
+              <strong>Expires:</strong> {{ poll.expiresAt | date:'short' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="poll-actions">
+          <button 
+            (click)="editPoll(poll)" 
+            class="btn btn-sm btn-outline"
+            title="Edit Poll"
+          >
+            ✏️ Edit
+          </button>
+          <button 
+            (click)="togglePollStatus(poll)" 
+            class="btn btn-sm"
+            [class]="poll.isActive ? 'btn-warning' : 'btn-success'"
+            [title]="poll.isActive ? 'Deactivate' : 'Activate'"
+          >
+            {{ poll.isActive ? '⏸️ Deactivate' : '▶️ Activate' }}
+          </button>
+          <button 
+            (click)="deletePoll(poll)" 
+            class="btn btn-sm btn-danger"
+            title="Delete Poll"
+          >
+            🗑️ Delete
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="polls$().length === 0" class="empty-state">
+        <div class="empty-icon">📊</div>
+        <h3>No Polls Created</h3>
+        <p>Create your first poll to get started with the voting system.</p>
+        <button (click)="toggleCreateForm()" class="btn btn-primary">
+          Create First Poll
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

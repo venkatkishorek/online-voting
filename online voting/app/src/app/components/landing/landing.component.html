@@ -1,0 +1,43 @@
+<div class="landing-container">
+  <header class="landing-header">
+    <div class="brand">
+      <span class="logo">🗳️</span>
+      <h1>Online Voting & Polling</h1>
+    </div>
+    <nav class="nav"></nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h2>Make Every Vote Count</h2>
+      <p>Simple, secure, and real-time online voting for your organization.</p>
+      <div class="hero-actions">
+        <a routerLink="/login" class="btn btn-primary">Get Started</a>
+        <a routerLink="/register" class="btn btn-outline">Create Account</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true"></div>
+  </section>
+
+  <section class="features">
+    <div class="features-grid">
+      <div class="feature-card" *ngFor="let f of features">
+        <div class="feature-icon">{{ f.icon }}</div>
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.desc }}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <h3>Ready to run your first poll?</h3>
+    <div class="cta-actions">
+      <a routerLink="/admin" class="btn btn-primary">Go to Admin</a>
+      <a routerLink="/login" class="btn btn-outline">Login</a>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <p>&copy; {{ currentYear }} Online Voting System</p>
+  </footer>
+</div>

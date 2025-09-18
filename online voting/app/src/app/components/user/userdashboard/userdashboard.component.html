@@ -1,0 +1,42 @@
+<div class="udash-container">
+  <header class="udash-header">
+    <div class="brand">
+      <h1>User Dashboard</h1>
+      <p *ngIf="currentUser$()" class="welcome">Welcome, {{ currentUser$()!.username }}</p>
+    </div>
+    <nav class="actions">
+      <a routerLink="/user/profile" class="btn btn-outline">Profile</a>
+      <a routerLink="/user/vote" class="btn btn-primary">View Polls</a>
+    </nav>
+  </header>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-text">
+        <h3>{{ activePollsCount() }}</h3>
+        <p>Active Polls</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🗳️</div>
+      <div class="stat-text">
+        <h3>{{ totalVotes() }}</h3>
+        <p>Total Votes</p>
+      </div>
+    </div>
+    <div class="stat-card" *ngIf="currentUser$()">
+      <div class="stat-icon">🧑</div>
+      <div class="stat-text">
+        <h3>{{ currentUser$()!.hasVoted.length }}</h3>
+        <p>Polls You Voted</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="quick-links">
+    <a routerLink="/user/vote" class="qbtn">Go to Polls</a>
+    <a routerLink="/user/profile" class="qbtn">Edit Profile</a>
+    <a routerLink="/admin" class="qbtn">Admin (if authorized)</a>
+  </section>
+</div>

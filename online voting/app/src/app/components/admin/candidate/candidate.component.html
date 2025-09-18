@@ -1,0 +1,297 @@
+<div class="candidate-container">
+  <!-- Header -->
+  <header class="candidate-header">
+    <div class="header-content">
+      <div class="header-info">
+        <h1>Candidate Management</h1>
+        <p class="header-subtitle">Manage election candidates and their information</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline" (click)="exportCandidates()">
+          📊 Export Data
+        </button>
+        <button class="btn btn-primary" (click)="toggleCreateForm()">
+          {{ showCreateForm() ? 'Cancel' : 'Add New Candidate' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Statistics Cards -->
+  <section class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-content">
+          <h3>{{ totalCandidates() }}</h3>
+          <p>Total Candidates</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-content">
+          <h3>{{ activeCandidatesCount() }}</h3>
+          <p>Active Candidates</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🗳️</div>
+        <div class="stat-content">
+          <h3>{{ totalVotes() }}</h3>
+          <p>Total Votes</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-content">
+          <h3>{{ topCandidates()[0].votes || 0 }}</h3>
+          <p>Leading Votes</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Messages -->
+  <div *ngIf="errorMessage()" class="alert alert-error">
+    <span class="alert-icon">⚠️</span>
+    <span>{{ errorMessage() }}</span>
+    <button class="alert-close" (click)="errorMessage.set('')">×</button>
+  </div>
+
+  <div *ngIf="successMessage()" class="alert alert-success">
+    <span class="alert-icon">✅</span>
+    <span>{{ successMessage() }}</span>
+    <button class="alert-close" (click)="successMessage.set('')">×</button>
+  </div>
+
+  <!-- Create/Edit Form -->
+  <div *ngIf="showCreateForm() || showEditForm()" class="form-section">
+    <div class="form-container">
+      <h2>{{ editingCandidate() ? 'Edit Candidate' : 'Add New Candidate' }}</h2>
+      
+      <form (ngSubmit)="editingCandidate() ? updateCandidate() : createCandidate()" class="candidate-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Full Name *</label>
+            <input
+              type="text"
+              id="name"
+              [(ngModel)]="newCandidate().name"
+              name="name"
+              placeholder="Enter candidate's full name"
+              class="form-input"
+              (input)="onFormFieldChange('name', $any($event.target).value)"
+            />
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address *</label>
+            <input
+              type="email"
+              id="email"
+              [(ngModel)]="newCandidate().email"
+              name="email"
+              placeholder="Enter email address"
+              class="form-input"
+              (input)="onFormFieldChange('email', $any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="party">Political Party *</label>
+            <input
+              type="text"
+              id="party"
+              [(ngModel)]="newCandidate().party"
+              name="party"
+              placeholder="Enter political party"
+              class="form-input"
+              (input)="onFormFieldChange('party', $any($event.target).value)"
+            />
+          </div>
+          <div class="form-group">
+            <label for="position">Position *</label>
+            <select
+              id="position"
+              [(ngModel)]="newCandidate().position"
+              name="position"
+              class="form-select"
+              (change)="onFormFieldChange('position', $any($event.target).value)"
+            >
+              <option value="">Select position</option>
+              <option *ngFor="let position of positions" [value]="position">
+                {{ position }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bio">Biography *</label>
+          <textarea
+            id="bio"
+            [(ngModel)]="newCandidate().bio"
+            name="bio"
+            placeholder="Enter candidate's biography and qualifications"
+            class="form-textarea"
+            rows="4"
+            (input)="onFormFieldChange('bio', $any($event.target).value)"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="imageUrl">Profile Image URL (Optional)</label>
+          <input
+            type="url"
+            id="imageUrl"
+            [(ngModel)]="newCandidate().imageUrl"
+            name="imageUrl"
+            placeholder="Enter image URL"
+            class="form-input"
+            (input)="onFormFieldChange('imageUrl', $any($event.target).value)"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" (click)="editingCandidate() ? cancelEdit() : toggleCreateForm()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading()">
+            {{ isLoading() ? 'Saving...' : (editingCandidate() ? 'Update Candidate' : 'Create Candidate') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filters and Search -->
+  <section class="filters-section">
+    <div class="filters-container">
+      <div class="search-box">
+        <input
+          type="text"
+          placeholder="Search candidates..."
+          class="search-input"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+        <span class="search-icon">🔍</span>
+      </div>
+      
+      <div class="filter-controls">
+        <select
+          class="filter-select"
+          (change)="onPositionChange($any($event.target).value)"
+        >
+          <option value="all">All Positions</option>
+          <option *ngFor="let position of positions" [value]="position">
+            {{ position }}
+          </option>
+        </select>
+
+        <select
+          class="filter-select"
+          (change)="onPartyChange($any($event.target).value)"
+        >
+          <option value="all">All Parties</option>
+          <option *ngFor="let party of parties()" [value]="party">
+            {{ party }}
+          </option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Candidates List -->
+  <section class="candidates-section">
+    <div class="section-header">
+      <h2>Candidates ({{ filteredCandidates().length }})</h2>
+    </div>
+
+    <div *ngIf="filteredCandidates().length === 0" class="empty-state">
+      <div class="empty-icon">👥</div>
+      <h3>No candidates found</h3>
+      <p>Try adjusting your search criteria or add new candidates.</p>
+    </div>
+
+    <div class="candidates-grid">
+      <div *ngFor="let candidate of filteredCandidates()" class="candidate-card">
+        <div class="candidate-header">
+          <div class="candidate-image">
+            <img [src]="candidate.imageUrl || '/assets/default-avatar.png'" [alt]="candidate.name" />
+          </div>
+          <div class="candidate-info">
+            <h3 class="candidate-name">{{ candidate.name }}</h3>
+            <p class="candidate-email">{{ candidate.email }}</p>
+            <div class="candidate-badges">
+              <span class="badge badge-position" [style.background-color]="getPositionColor(candidate.position)">
+                {{ candidate.position }}
+              </span>
+              <span class="badge badge-party">{{ candidate.party }}</span>
+              <span class="badge" [class.badge-active]="candidate.isActive" [class.badge-inactive]="!candidate.isActive">
+                {{ candidate.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="candidate-content">
+          <p class="candidate-bio">{{ candidate.bio }}</p>
+          
+          <div class="candidate-stats">
+            <div class="stat-item">
+              <span class="stat-label">Votes:</span>
+              <span class="stat-value">{{ candidate.votes }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Percentage:</span>
+              <span class="stat-value">{{ getVotePercentage(candidate) }}%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Created:</span>
+              <span class="stat-value">{{ candidate.createdAt | date:'short' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="candidate-actions">
+          <button class="btn btn-sm btn-outline" (click)="toggleEditForm(candidate)">
+            ✏️ Edit
+          </button>
+          <button 
+            class="btn btn-sm" 
+            [class.btn-warning]="candidate.isActive" 
+            [class.btn-success]="!candidate.isActive"
+            (click)="toggleCandidateStatus(candidate)"
+          >
+            {{ candidate.isActive ? '⏸️ Deactivate' : '▶️ Activate' }}
+          </button>
+          <button class="btn btn-sm btn-danger" (click)="deleteCandidate(candidate)">
+            🗑️ Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Candidates -->
+  <section *ngIf="topCandidates().length > 0" class="top-candidates-section">
+    <div class="section-header">
+      <h2>Top Candidates by Votes</h2>
+    </div>
+    
+    <div class="top-candidates-list">
+      <div *ngFor="let candidate of topCandidates(); let i = index" class="top-candidate-item">
+        <div class="rank">{{ i + 1 }}</div>
+        <div class="candidate-info">
+          <h4>{{ candidate.name }}</h4>
+          <p>{{ candidate.position }} - {{ candidate.party }}</p>
+        </div>
+        <div class="vote-info">
+          <span class="votes">{{ candidate.votes }} votes</span>
+          <span class="percentage">{{ getVotePercentage(candidate) }}%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,36 @@
+<div class="history-container">
+  <header class="history-header">
+    <div class="header-left">
+      <a routerLink="/user/dashboard" class="back-link">← Dashboard</a>
+      <h1>Your Voting History</h1>
+    </div>
+    <div class="header-right" *ngIf="currentUser$()">
+      <span class="user">{{ currentUser$()!.username }}</span>
+    </div>
+  </header>
+
+  <section class="history-list" *ngIf="userVotes().length > 0; else empty">
+    <div class="history-item" *ngFor="let item of userVotes()">
+      <div class="item-main">
+        <div class="item-title">{{ item.poll?.title || 'Deleted Poll' }}</div>
+        <div class="item-meta">
+          <span class="meta">Voted on: {{ formatDate(item.vote.timestamp) }}</span>
+          <span class="meta" *ngIf="item.poll">Options: {{ item.poll.options.length }}</span>
+        </div>
+      </div>
+      <div class="item-actions">
+        <a *ngIf="item.poll" class="btn btn-outline" (click)="$event.preventDefault()" routerLink="/user/vote">View Results</a>
+      </div>
+    </div>
+  </section>
+
+  <ng-template #empty>
+    <div class="empty-state">
+      <div class="icon">🗳️</div>
+      <h3>No voting activity yet</h3>
+      <p>Participate in polls to see your history here.</p>
+      <a routerLink="/user/vote" class="btn btn-primary">Browse Polls</a>
+    </div>
+  </ng-template>
+</div>
+

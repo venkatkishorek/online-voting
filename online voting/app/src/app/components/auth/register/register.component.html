@@ -1,0 +1,135 @@
+<div class="register-container">
+  <div class="register-card">
+    <div class="register-header">
+      <h1>Create Account</h1>
+      <p>Join our voting platform and start participating in polls</p>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" class="register-form">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input
+          type="text"
+          id="username"
+          [(ngModel)]="credentials().username"
+          name="username"
+          placeholder="Choose a username"
+          required
+          class="form-input"
+          [class.error]="validationErrors()['username']"
+          (input)="onUsernameChange($event.target.value)"
+        >
+        <div *ngIf="validationErrors()['username']" class="field-error">
+          {{ validationErrors()['username'] }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          [(ngModel)]="credentials().email"
+          name="email"
+          placeholder="Enter your email"
+          required
+          class="form-input"
+          [class.error]="validationErrors()['email']"
+          (input)="onEmailChange($event.target.value)"
+        >
+        <div *ngIf="validationErrors()['email']" class="field-error">
+          {{ validationErrors()['email'] }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="password-input-container">
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            id="password"
+            [(ngModel)]="credentials().password"
+            name="password"
+            placeholder="Create a password"
+            required
+            class="form-input password-input"
+            [class.error]="validationErrors()['password']"
+            (input)="onPasswordChange($event.target.value)"
+          >
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            {{ showPassword() ? '👁️' : '👁️‍🗨️' }}
+          </button>
+        </div>
+        <div *ngIf="validationErrors()['password']" class="field-error">
+          {{ validationErrors()['password'] }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Confirm Password</label>
+        <div class="password-input-container">
+          <input
+            [type]="showConfirmPassword() ? 'text' : 'password'"
+            id="confirmPassword"
+            [(ngModel)]="credentials().confirmPassword"
+            name="confirmPassword"
+            placeholder="Confirm your password"
+            required
+            class="form-input password-input"
+            [class.error]="validationErrors()['confirmPassword']"
+            (input)="onConfirmPasswordChange($event.target.value)"
+          >
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="toggleConfirmPasswordVisibility()"
+            [attr.aria-label]="showConfirmPassword() ? 'Hide password' : 'Show password'"
+          >
+            {{ showConfirmPassword() ? '👁️' : '👁️‍🗨️' }}
+          </button>
+        </div>
+        <div *ngIf="validationErrors()['confirmPassword']" class="field-error">
+          {{ validationErrors()['confirmPassword'] }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="role">Account Type</label>
+        <select
+          id="role"
+          [(ngModel)]="credentials().role"
+          name="role"
+          class="form-select"
+          (change)="onRoleChange($any($event.target).value)"
+        >
+          <option value="user">User (Can vote on polls)</option>
+          <option value="admin">Admin (Can create and manage polls)</option>
+        </select>
+      </div>
+
+      <div *ngIf="errorMessage()" class="error-message">
+        {{ errorMessage() }}
+      </div>
+
+      <button
+        type="submit"
+        class="register-btn"
+        [disabled]="isLoading()"
+      >
+        <span *ngIf="isLoading()" class="loading-spinner"></span>
+        {{ isLoading() ? 'Creating Account...' : 'Create Account' }}
+      </button>
+    </form>
+
+    <div class="register-footer">
+      <p>Already have an account? <a (click)="goToLogin()" class="link">Sign in here</a></p>
+    </div>
+
+    
+  </div>
+</div>

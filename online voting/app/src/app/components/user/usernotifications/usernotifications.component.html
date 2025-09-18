@@ -1,0 +1,41 @@
+<div class="notif-container">
+  <header class="notif-header">
+    <div class="header-left">
+      <a routerLink="/user/dashboard" class="back-link">← Dashboard</a>
+      <h1>Notifications</h1>
+    </div>
+    <div class="header-right">
+      <span class="badge" [class.hidden]="unreadCount() === 0">{{ unreadCount() }}</span>
+      <button class="btn btn-outline" (click)="markAllRead()" [disabled]="unreadCount() === 0">Mark all read</button>
+    </div>
+  </header>
+
+  <section class="notif-list" *ngIf="notifications().length > 0; else empty">
+    <div class="notif-item" *ngFor="let n of notifications()" [class.read]="n.read">
+      <div class="notif-icon" [class.new]="n.type === 'new-election'" [class.deadline]="n.type === 'deadline'" [class.system]="n.type === 'system'">
+        <span *ngIf="n.type === 'new-election'">🆕</span>
+        <span *ngIf="n.type === 'deadline'">⏰</span>
+        <span *ngIf="n.type === 'system'">🔔</span>
+      </div>
+      <div class="notif-content">
+        <div class="notif-title">{{ n.title }}</div>
+        <div class="notif-message">{{ n.message }}</div>
+        <div class="notif-meta">{{ n.createdAt | date:'medium' }}</div>
+      </div>
+      <div class="notif-actions">
+        <button class="btn btn-small" (click)="toggleRead(n.id)">{{ n.read ? 'Mark unread' : 'Mark read' }}</button>
+        <a class="btn btn-small btn-outline" routerLink="/user/vote">View</a>
+      </div>
+    </div>
+  </section>
+
+  <ng-template #empty>
+    <div class="empty-state">
+      <div class="icon">🔔</div>
+      <h3>You’re all caught up</h3>
+      <p>No new notifications right now.</p>
+      <a routerLink="/user/vote" class="btn btn-primary">Browse Polls</a>
+    </div>
+  </ng-template>
+</div>
+

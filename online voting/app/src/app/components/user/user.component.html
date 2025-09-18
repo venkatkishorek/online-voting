@@ -1,0 +1,183 @@
+<div class="user-container">
+  <!-- Login Modal -->
+  <div *ngIf="showLoginForm()" class="modal-overlay">
+    <div class="modal-content login-modal">
+      <div class="modal-header">
+        <h2>Welcome to Voting System</h2>
+        <p>Please enter your details to start voting</p>
+      </div>
+      
+      <form (ngSubmit)="login()" class="login-form">
+        <div class="form-group">
+          <label for="userName">Your Name *</label>
+          <input
+            type="text"
+            id="userName"
+            [(ngModel)]="userName"
+            name="userName"
+            placeholder="Enter your full name"
+            required
+            class="form-input"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="userEmail">Email Address *</label>
+          <input
+            type="email"
+            id="userEmail"
+            [(ngModel)]="userEmail"
+            name="userEmail"
+            placeholder="Enter your email"
+            required
+            class="form-input"
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          Start Voting
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="user-header">
+    <div class="header-content">
+      <div class="user-info">
+        <p *ngIf="currentUser$()" class="welcome-text">
+          Welcome, {{ currentUser$()!.username }}!
+        </p>
+      </div>
+      <div class="header-actions">
+        <a routerLink="/user/vote" class="btn btn-primary">
+          <i class="btn-icon">🗳️</i>
+          Vote
+        </a>
+        <a routerLink="/user/profile" class="btn btn-outline">
+          <i class="btn-icon">👤</i>
+          Profile
+        </a>
+        <!-- Logout is available in the global navigation -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Polls Section -->
+  <section class="polls-section">
+    <div class="section-header">
+      <h2>Available Polls</h2>
+      <div class="polls-stats">
+        <span class="stat">Active: {{ activePollsCount() }}</span>
+        <span class="stat">Total: {{ polls$().length }}</span>
+      </div>
+    </div>
+
+    <div class="polls-grid">
+      <div 
+        *ngFor="let poll of polls$()" 
+        class="poll-card"
+        [class.voted]="hasUserVoted(poll)"
+        [class.inactive]="!canVote(poll)"
+      >
+        <div class="poll-header">
+          <h3>{{ poll.title }}</h3>
+          <div class="poll-badges">
+            <span class="poll-status" [class]="getPollStatusClass(poll)">
+              {{ getPollStatus(poll) }}
+            </span>
+            <span *ngIf="hasUserVoted(poll)" class="voted-badge">
+              ✓ Voted
+            </span>
+          </div>
+        </div>
+        
+        <p class="poll-description">{{ poll.description }}</p>
+        
+        <div class="poll-stats">
+          <div class="poll-votes">
+            <span class="votes-count">{{ poll.totalVotes }}</span>
+            <span class="votes-label">votes</span>
+          </div>
+          <div class="poll-options-count">
+            {{ poll.options.length }} options
+          </div>
+        </div>
+
+        <div class="poll-actions">
+          <button 
+            *ngIf="!canVote(poll) && hasUserVoted(poll)"
+            (click)="selectPoll(poll)" 
+            class="btn btn-outline"
+          >
+            View Results
+          </button>
+          <button 
+            *ngIf="!canVote(poll) && !hasUserVoted(poll)"
+            class="btn btn-disabled"
+            disabled
+          >
+            {{ getPollStatus(poll) === 'Expired' ? 'Expired' : 'Inactive' }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="polls$().length === 0" class="empty-state">
+        <div class="empty-icon">🗳️</div>
+        <h3>No Polls Available</h3>
+        <p>There are currently no polls available for voting.</p>
+        <a routerLink="/admin" class="btn btn-primary">Create Poll</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Voting Modal -->
+  <div *ngIf="selectedPoll()" class="modal-overlay" (click)="closePollDetails()">
+    <div class="modal-content voting-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ selectedPoll()!.title }}</h2>
+        <button class="close-btn" (click)="closePollDetails()">&times;</button>
+      </div>
+      
+      <div class="modal-body">
+        <p class="poll-description">{{ selectedPoll()!.description }}</p>
+        
+        <div class="voting-options">
+          <h3>Select your choice:</h3>
+          <div class="options-list">
+            <label 
+              *ngFor="let option of selectedPoll()!.options" 
+              class="option-item"
+              [class.selected]="selectedOption() === option.id"
+            >
+              <input
+                type="radio"
+                [value]="option.id"
+                [(ngModel)]="selectedOption"
+                name="pollOption"
+                class="option-radio"
+              >
+              <span class="option-text">{{ option.text }}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="voting-actions">
+          <button 
+            (click)="closePollDetails()" 
+            class="btn btn-outline"
+          >
+            Cancel
+          </button>
+          <button 
+            (click)="submitVote()" 
+            [disabled]="!selectedOption()"
+            class="btn btn-primary"
+          >
+            Submit Vote
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,366 @@
+<div class="voter-container">
+  <!-- Header Section -->
+  <div class="voter-header">
+    <div class="header-content">
+      <div class="header-title">
+        <h1>👥 Voter Management</h1>
+        <p>Manage voters, administrators, and user accounts</p>
+      </div>
+      <div class="header-stats">
+        <div class="stat-item">
+          <span class="stat-number">{{ totalVoters() }}</span>
+          <span class="stat-label">Total Voters</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">{{ activeVoters() }}</span>
+          <span class="stat-label">Active</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">{{ adminVoters() }}</span>
+          <span class="stat-label">Admins</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Section -->
+  <div class="voter-content">
+    <div class="controls-section">
+      <div class="search-filter-container">
+        <div class="search-box">
+          <input
+            type="text"
+            [value]="searchTerm()"
+            (input)="onSearchChange($any($event.target).value)"
+            placeholder="Search voters..."
+            class="search-input"
+          />
+          <span class="search-icon">🔍</span>
+        </div>
+        
+        <div class="filter-controls">
+          <select
+            [value]="filterRole()"
+            (change)="onFilterRoleChange($any($event.target).value)"
+            class="filter-select"
+          >
+            <option value="all">All Roles</option>
+            <option value="admin">Administrators</option>
+            <option value="user">Voters</option>
+          </select>
+          
+          <select
+            [value]="filterStatus()"
+            (change)="onFilterStatusChange($any($event.target).value)"
+            class="filter-select"
+          >
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          
+          <select
+            [value]="sortBy()"
+            (change)="onSortByChange($any($event.target).value)"
+            class="filter-select"
+          >
+            <option value="name">Sort by Name</option>
+            <option value="email">Sort by Email</option>
+            <option value="createdAt">Sort by Date</option>
+            <option value="votes">Sort by Votes</option>
+          </select>
+          
+          <select
+            [value]="sortOrder()"
+            (change)="onSortOrderChange($any($event.target).value)"
+            class="filter-select"
+          >
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="action-buttons">
+        <button (click)="onAddVoter()" class="btn btn-primary">
+          ➕ Add Voter
+        </button>
+      </div>
+    </div>
+
+    <!-- Voters List -->
+    <div class="voters-grid" *ngIf="!showVoterForm() && !selectedVoter()">
+      <div 
+        *ngFor="let voter of filteredVoters()" 
+        class="voter-card"
+        [class.inactive]="!voter.isActive"
+      >
+        <div class="voter-header">
+          <div class="voter-info">
+            <div class="voter-avatar">
+              <span class="avatar-icon">{{ getRoleIcon(voter.role) }}</span>
+            </div>
+            <div class="voter-details">
+              <h3 class="voter-name">{{ voter.username }}</h3>
+              <p class="voter-email">{{ voter.email }}</p>
+              <div class="voter-meta">
+                <span class="voter-role">{{ getRoleDisplayName(voter.role) }}</span>
+                <span class="voter-status" [style.color]="getVoterStatus(voter).color">
+                  <span class="status-icon">{{ getVoterStatus(voter).icon }}</span>
+                  {{ getVoterStatus(voter).status }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="voter-stats">
+          <div class="stat-item">
+            <span class="stat-label">Votes Cast:</span>
+            <span class="stat-value">{{ voter.hasVoted.length }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Joined:</span>
+            <span class="stat-value">{{ formatDate(voter.createdAt) }}</span>
+          </div>
+        </div>
+        
+        <div class="voter-actions">
+          <button (click)="onViewVoter(voter)" class="btn btn-outline btn-sm">
+            👁️ View
+          </button>
+          <button (click)="onEditVoter(voter)" class="btn btn-secondary btn-sm">
+            ✏️ Edit
+          </button>
+          <button 
+            (click)="onToggleVoterStatus(voter)" 
+            class="btn btn-warning btn-sm"
+            [disabled]="isLoading()"
+          >
+            {{ voter.isActive ? '⏸️ Deactivate' : '▶️ Activate' }}
+          </button>
+          <button 
+            (click)="onDeleteVoter(voter)" 
+            class="btn btn-danger btn-sm"
+            [disabled]="isLoading()"
+          >
+            🗑️ Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Voters Message -->
+    <div class="no-voters" *ngIf="filteredVoters().length === 0 && !showVoterForm() && !selectedVoter()">
+      <div class="no-voters-icon">👥</div>
+      <h3>No voters found</h3>
+      <p *ngIf="searchTerm()">Try adjusting your search terms</p>
+      <p *ngIf="!searchTerm()">No voters are registered in the system</p>
+    </div>
+
+    <!-- Voter Form -->
+    <div class="voter-form-container" *ngIf="showVoterForm()">
+      <div class="form-header">
+        <h2>{{ isEditing() ? 'Edit Voter' : 'Add New Voter' }}</h2>
+        <button (click)="onCancelForm()" class="btn btn-outline">
+          ✕ Cancel
+        </button>
+      </div>
+      
+      <form (ngSubmit)="onSubmitForm()" class="voter-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="username">Username *</label>
+            <input
+              type="text"
+              id="username"
+              [value]="formData().username"
+              (input)="onFormFieldChange('username', $any($event.target).value)"
+              placeholder="Enter username"
+              class="form-input"
+              required
+            />
+          </div>
+          
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input
+              type="email"
+              id="email"
+              [value]="formData().email"
+              (input)="onFormFieldChange('email', $any($event.target).value)"
+              placeholder="Enter email address"
+              class="form-input"
+              required
+            />
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password">{{ isEditing() ? 'New Password' : 'Password' }} {{ isEditing() ? '' : '*' }}</label>
+            <input
+              type="password"
+              id="password"
+              [value]="formData().password"
+              (input)="onFormFieldChange('password', $any($event.target).value)"
+              placeholder="Enter password"
+              class="form-input"
+              [required]="!isEditing()"
+            />
+          </div>
+          
+          <div class="form-group">
+            <label for="confirmPassword">Confirm Password {{ isEditing() ? '' : '*' }}</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              [value]="formData().confirmPassword"
+              (input)="onFormFieldChange('confirmPassword', $any($event.target).value)"
+              placeholder="Confirm password"
+              class="form-input"
+              [required]="!isEditing()"
+            />
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="role">Role</label>
+            <select
+              id="role"
+              [value]="formData().role"
+              (change)="onFormFieldChange('role', $any($event.target).value)"
+              class="form-select"
+            >
+              <option value="user">Voter</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [checked]="formData().isActive"
+                (change)="onFormFieldChange('isActive', $any($event.target).checked)"
+                class="checkbox-input"
+              />
+              <span class="checkbox-text">Active Account</span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="form-actions">
+          <button 
+            type="submit" 
+            class="btn btn-primary"
+            [disabled]="isLoading()"
+            [class.loading]="isLoading()"
+          >
+            <span *ngIf="!isLoading()">{{ isEditing() ? 'Update Voter' : 'Create Voter' }}</span>
+            <span *ngIf="isLoading()" class="loading-spinner">⏳ Processing...</span>
+          </button>
+          
+          <button 
+            type="button" 
+            (click)="onCancelForm()" 
+            class="btn btn-outline"
+            [disabled]="isLoading()"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Voter Details View -->
+    <div class="voter-details-container" *ngIf="selectedVoter() && !showVoterForm()">
+      <div class="details-header">
+        <button (click)="onBackToList()" class="back-btn">
+          ← Back to List
+        </button>
+        <h2>Voter Details</h2>
+        <div class="details-actions">
+          <button (click)="onEditVoter(selectedVoter()!)" class="btn btn-secondary">
+            ✏️ Edit
+          </button>
+        </div>
+      </div>
+      
+      <div class="voter-details-content">
+        <div class="voter-profile">
+          <div class="profile-avatar">
+            <span class="avatar-icon">{{ getRoleIcon(selectedVoter()!.role) }}</span>
+          </div>
+          <div class="profile-info">
+            <h3>{{ selectedVoter()!.username }}</h3>
+            <p class="profile-email">{{ selectedVoter()!.email }}</p>
+            <div class="profile-meta">
+              <span class="profile-role">{{ getRoleDisplayName(selectedVoter()!.role) }}</span>
+              <span class="profile-status" [style.color]="getVoterStatus(selectedVoter()!).color">
+                <span class="status-icon">{{ getVoterStatus(selectedVoter()!).icon }}</span>
+                {{ getVoterStatus(selectedVoter()!).status }}
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="voter-stats-details">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">🗳️</div>
+              <div class="stat-content">
+                <span class="stat-number">{{ selectedVoter()!.hasVoted.length }}</span>
+                <span class="stat-label">Votes Cast</span>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-icon">📅</div>
+              <div class="stat-content">
+                <span class="stat-number">{{ formatDate(selectedVoter()!.createdAt) }}</span>
+                <span class="stat-label">Joined Date</span>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-icon">🎯</div>
+              <div class="stat-content">
+                <span class="stat-number">{{ selectedVoter()!.isActive ? 'Active' : 'Inactive' }}</span>
+                <span class="stat-label">Account Status</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="voter-votes" *ngIf="selectedVoter()!.hasVoted.length > 0">
+          <h4>Voting History</h4>
+          <div class="votes-list">
+            <div 
+              *ngFor="let voteId of selectedVoter()!.hasVoted" 
+              class="vote-item"
+            >
+              <span class="vote-icon">🗳️</span>
+              <span class="vote-text">Voted on Poll: {{ voteId }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="message-container">
+    <div class="success-message" *ngIf="successMessage()">
+      <div class="message-icon">✅</div>
+      <span>{{ successMessage() }}</span>
+    </div>
+    
+    <div class="error-message" *ngIf="errorMessage()">
+      <div class="message-icon">❌</div>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  </div>
+</div>
+

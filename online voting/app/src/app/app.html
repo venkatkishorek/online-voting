@@ -1,0 +1,80 @@
+<div class="app-container">
+  <!-- Admin Navigation (only show for admin users) -->
+  <nav *ngIf="isAuthenticated$() && isAdmin$()" class="global-nav admin-nav">
+    <div class="nav-content">
+      <div class="nav-brand">
+        <h1>Admin Panel</h1>
+        <span *ngIf="currentUser$()" class="user-info">
+          Welcome, {{ currentUser$()!.username }} (Admin)
+        </span>
+    </div>
+      <div class="nav-links">
+        <a routerLink="/admin" routerLinkActive="active" class="nav-link">
+          ⚙️ Poll Management
+        </a>
+        <a routerLink="/admin/candidates" routerLinkActive="active" class="nav-link">
+          👥 Candidates
+        </a>
+        <a routerLink="/admin/elections" routerLinkActive="active" class="nav-link">
+          🗳️ Elections
+        </a>
+        <a routerLink="/admin/audit-log" routerLinkActive="active" class="nav-link">
+          📋 Audit Log
+        </a>
+        <a routerLink="/admin/otp-verification" routerLinkActive="active" class="nav-link">
+          🔐 OTP Verification
+        </a>
+        <a routerLink="/admin/vote" routerLinkActive="active" class="nav-link">
+          🗳️ Vote Center
+        </a>
+        <a routerLink="/admin/voter" routerLinkActive="active" class="nav-link">
+          👥 Voter Management
+        </a>
+        <button (click)="authService.logout()" class="nav-link logout-btn">
+          🚪 Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- User Navigation (only show for regular users) -->
+  <nav *ngIf="isAuthenticated$() && isUser$()" class="global-nav user-nav">
+    <div class="nav-content">
+      <div class="nav-brand">
+        <h1>Voting System</h1>
+        <span *ngIf="currentUser$()" class="user-info">
+          Welcome, {{ currentUser$()!.username }}
+        </span>
+      </div>
+      <div class="nav-links">
+        <a routerLink="/user/settings" routerLinkActive="active" class="nav-link">
+          ⚙️ Settings
+        </a>
+        <a routerLink="/user/notifications" routerLinkActive="active" class="nav-link">
+          🔔 Notifications
+        </a>
+        <a routerLink="/user/history" routerLinkActive="active" class="nav-link">
+          📜 History
+        </a>
+        <a routerLink="/user/dashboard" routerLinkActive="active" class="nav-link">
+          🏠 Dashboard
+        </a>
+        <button (click)="authService.logout()" class="nav-link logout-btn">
+          🚪 Logout
+        </button>
+    </div>
+  </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content" [class.authenticated]="isAuthenticated$()">
+    <router-outlet></router-outlet>
+</main>
+
+  <!-- Footer (only show when authenticated) -->
+  <footer *ngIf="isAuthenticated$()" class="app-footer">
+    <div class="footer-content">
+      <p>&copy; 2024 Online Voting & Polling System. Built with Angular.</p>
+    </div>
+  </footer>
+</div>

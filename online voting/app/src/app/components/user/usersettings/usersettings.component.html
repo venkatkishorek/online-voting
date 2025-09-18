@@ -1,0 +1,54 @@
+<div class="settings-container">
+  <header class="settings-header">
+    <div class="header-left">
+      <a routerLink="/user/dashboard" class="back-link">← Dashboard</a>
+      <h1>User Settings</h1>
+    </div>
+    <div class="header-right">
+      <span class="status" *ngIf="saveMessage()">{{ saveMessage() }}</span>
+      <button class="btn btn-outline" (click)="reset()">Reset</button>
+      <button class="btn btn-primary" (click)="save()" [disabled]="isSaving()">{{ isSaving() ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </header>
+
+  <section class="settings-content">
+    <div class="card">
+      <h2>Language</h2>
+      <p class="hint">Choose your preferred language for the interface.</p>
+      <div class="form-row">
+        <label for="language">Preferred Language</label>
+        <select id="language" class="select" [(ngModel)]="settings().language" name="language">
+          <option *ngFor="let lang of languages" [value]="lang.code">{{ lang.label }}</option>
+        </select>
+      </div>
+      <div class="current">Current: {{ languageLabel() }}</div>
+    </div>
+
+    <div class="card">
+      <h2>Notifications</h2>
+      <p class="hint">Control how you receive updates.</p>
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="settings().notifications.general" name="general">
+          <span class="slider"></span>
+          <span class="label">General Notifications</span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="settings().notifications.email" name="email">
+          <span class="slider"></span>
+          <span class="label">Email Updates</span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="settings().notifications.sms" name="sms">
+          <span class="slider"></span>
+          <span class="label">SMS Updates</span>
+        </label>
+      </div>
+    </div>
+  </section>
+</div>
+

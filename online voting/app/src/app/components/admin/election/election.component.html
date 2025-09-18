@@ -1,0 +1,483 @@
+<div class="election-container">
+  <!-- Header -->
+  <header class="election-header">
+    <div class="header-content">
+      <div class="header-info">
+        <h1>Election Management</h1>
+        <p class="header-subtitle">Create and manage elections, voting periods, and results</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline" (click)="exportElections()">
+          📊 Export Data
+        </button>
+        <button class="btn btn-primary" (click)="toggleCreateForm()">
+          {{ showCreateForm() ? 'Cancel' : 'Create New Election' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Statistics Cards -->
+  <section class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🗳️</div>
+        <div class="stat-content">
+          <h3>{{ statistics$().totalElections }}</h3>
+          <p>Total Elections</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🟢</div>
+        <div class="stat-content">
+          <h3>{{ statistics$().activeElections }}</h3>
+          <p>Active Elections</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-content">
+          <h3>{{ statistics$().completedElections }}</h3>
+          <p>Completed Elections</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-content">
+          <h3>{{ statistics$().totalVoters }}</h3>
+          <p>Total Voters</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Messages -->
+  <div *ngIf="errorMessage()" class="alert alert-error">
+    <span class="alert-icon">⚠️</span>
+    <span>{{ errorMessage() }}</span>
+    <button class="alert-close" (click)="errorMessage.set('')">×</button>
+  </div>
+
+  <div *ngIf="successMessage()" class="alert alert-success">
+    <span class="alert-icon">✅</span>
+    <span>{{ successMessage() }}</span>
+    <button class="alert-close" (click)="successMessage.set('')">×</button>
+  </div>
+
+  <!-- Create/Edit Form -->
+  <div *ngIf="showCreateForm() || showEditForm()" class="form-section">
+    <div class="form-container">
+      <h2>{{ editingElection() ? 'Edit Election' : 'Create New Election' }}</h2>
+      
+      <form (ngSubmit)="editingElection() ? updateElection() : createElection()" class="election-form">
+        <!-- Basic Information -->
+        <div class="form-section-header">
+          <h3>Basic Information</h3>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="title">Election Title *</label>
+            <input
+              type="text"
+              id="title"
+              [(ngModel)]="newElection().title"
+              name="title"
+              placeholder="Enter election title"
+              class="form-input"
+              (input)="onFormFieldChange('title', $any($event.target).value)"
+            />
+          </div>
+          <div class="form-group">
+            <label for="type">Election Type *</label>
+            <select
+              id="type"
+              [(ngModel)]="newElection().type"
+              name="type"
+              class="form-select"
+              (change)="onFormFieldChange('type', $any($event.target).value)"
+            >
+              <option *ngFor="let type of electionTypes" [value]="type">
+                {{ type.charAt(0).toUpperCase() + type.slice(1) }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description *</label>
+          <textarea
+            id="description"
+            [(ngModel)]="newElection().description"
+            name="description"
+            placeholder="Enter election description"
+            class="form-textarea"
+            rows="3"
+            (input)="onFormFieldChange('description', $any($event.target).value)"
+          ></textarea>
+        </div>
+
+        <!-- Date and Time -->
+        <div class="form-section-header">
+          <h3>Schedule</h3>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="startDate">Start Date *</label>
+            <input
+              type="datetime-local"
+              id="startDate"
+              [(ngModel)]="newElection().startDate"
+              name="startDate"
+              class="form-input"
+              (change)="onFormFieldChange('startDate', $any($event.target).value)"
+            />
+          </div>
+          <div class="form-group">
+            <label for="endDate">End Date *</label>
+            <input
+              type="datetime-local"
+              id="endDate"
+              [(ngModel)]="newElection().endDate"
+              name="endDate"
+              class="form-input"
+              (change)="onFormFieldChange('endDate', $any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="timezone">Timezone</label>
+          <select
+            id="timezone"
+            [(ngModel)]="newElection().timezone"
+            name="timezone"
+            class="form-select"
+            (change)="onFormFieldChange('timezone', $any($event.target).value)"
+          >
+            <option value="UTC">UTC</option>
+            <option value="America/New_York">Eastern Time</option>
+            <option value="America/Chicago">Central Time</option>
+            <option value="America/Denver">Mountain Time</option>
+            <option value="America/Los_Angeles">Pacific Time</option>
+          </select>
+        </div>
+
+        <!-- Positions -->
+        <div class="form-section-header">
+          <h3>Positions</h3>
+          <button type="button" class="btn btn-sm btn-outline" (click)="addPosition()">
+            + Add Position
+          </button>
+        </div>
+
+        <div *ngFor="let position of newElection().positions; let i = index" class="position-item">
+          <div class="position-header">
+            <h4>Position {{ i + 1 }}</h4>
+            <button type="button" class="btn btn-sm btn-danger" (click)="removePosition(i)">
+              Remove
+            </button>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Position Title *</label>
+              <input
+                type="text"
+                [(ngModel)]="position.title"
+                placeholder="Enter position title"
+                class="form-input"
+                (input)="updatePosition(i, 'title', $any($event.target).value)"
+              />
+            </div>
+            <div class="form-group">
+              <label>Max Selections</label>
+              <input
+                type="number"
+                [(ngModel)]="position.maxSelections"
+                min="1"
+                class="form-input"
+                (input)="updatePosition(i, 'maxSelections', +$any($event.target).value)"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Description</label>
+            <textarea
+              [(ngModel)]="position.description"
+              placeholder="Enter position description"
+              class="form-textarea"
+              rows="2"
+              (input)="updatePosition(i, 'description', $any($event.target).value)"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="position.isRequired"
+                (change)="updatePosition(i, 'isRequired', $any($event.target).checked)"
+              />
+              Required position
+            </label>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="form-section-header">
+          <h3>Voting Settings</h3>
+        </div>
+
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="newElection().settings.allowMultipleVotes"
+                (change)="onSettingsChange('allowMultipleVotes', $any($event.target).checked)"
+              />
+              Allow multiple votes per voter
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="newElection().settings.requireVoterRegistration"
+                (change)="onSettingsChange('requireVoterRegistration', $any($event.target).checked)"
+              />
+              Require voter registration
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="newElection().settings.showResultsBeforeEnd"
+                (change)="onSettingsChange('showResultsBeforeEnd', $any($event.target).checked)"
+              />
+              Show results before election ends
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="newElection().settings.allowWriteInCandidates"
+                (change)="onSettingsChange('allowWriteInCandidates', $any($event.target).checked)"
+              />
+              Allow write-in candidates
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="newElection().settings.requirePhotoId"
+                (change)="onSettingsChange('requirePhotoId', $any($event.target).checked)"
+              />
+              Require photo ID verification
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="votingInstructions">Voting Instructions</label>
+          <textarea
+            id="votingInstructions"
+            [(ngModel)]="newElection().settings.votingInstructions"
+            name="votingInstructions"
+            placeholder="Enter voting instructions for voters"
+            class="form-textarea"
+            rows="3"
+            (input)="onSettingsChange('votingInstructions', $any($event.target).value)"
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" (click)="editingElection() ? cancelEdit() : toggleCreateForm()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading()">
+            {{ isLoading() ? 'Saving...' : (editingElection() ? 'Update Election' : 'Create Election') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filters and Search -->
+  <section class="filters-section">
+    <div class="filters-container">
+      <div class="search-box">
+        <input
+          type="text"
+          placeholder="Search elections..."
+          class="search-input"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+        <span class="search-icon">🔍</span>
+      </div>
+      
+      <div class="filter-controls">
+        <select
+          class="filter-select"
+          (change)="onStatusChange($any($event.target).value)"
+        >
+          <option value="all">All Statuses</option>
+          <option *ngFor="let status of electionStatuses" [value]="status">
+            {{ status.charAt(0).toUpperCase() + status.slice(1) }}
+          </option>
+        </select>
+
+        <select
+          class="filter-select"
+          (change)="onTypeChange($any($event.target).value)"
+        >
+          <option value="all">All Types</option>
+          <option *ngFor="let type of electionTypes" [value]="type">
+            {{ type.charAt(0).toUpperCase() + type.slice(1) }}
+          </option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Elections List -->
+  <section class="elections-section">
+    <div class="section-header">
+      <h2>Elections ({{ filteredElections().length }})</h2>
+    </div>
+
+    <div *ngIf="filteredElections().length === 0" class="empty-state">
+      <div class="empty-icon">🗳️</div>
+      <h3>No elections found</h3>
+      <p>Try adjusting your search criteria or create new elections.</p>
+    </div>
+
+    <div class="elections-grid">
+      <div *ngFor="let election of filteredElections()" class="election-card">
+        <div class="election-header">
+          <div class="election-title">
+            <h3>{{ election.title }}</h3>
+            <div class="election-badges">
+              <span class="badge badge-type" [style.background-color]="getTypeColor(election.type)">
+                {{ election.type.charAt(0).toUpperCase() + election.type.slice(1) }}
+              </span>
+              <span class="badge badge-status" [style.background-color]="getStatusColor(election.status)">
+                {{ getStatusIcon(election.status) }} {{ election.status.charAt(0).toUpperCase() + election.status.slice(1) }}
+              </span>
+            </div>
+          </div>
+          <div class="election-actions">
+            <button class="btn btn-sm btn-outline" (click)="toggleEditForm(election)">
+              ✏️ Edit
+            </button>
+            <button class="btn btn-sm btn-danger" (click)="deleteElection(election)">
+              🗑️ Delete
+            </button>
+          </div>
+        </div>
+
+        <div class="election-content">
+          <p class="election-description">{{ election.description }}</p>
+          
+          <div class="election-details">
+            <div class="detail-item">
+              <span class="detail-label">Start:</span>
+              <span class="detail-value">{{ formatDate(election.startDate) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">End:</span>
+              <span class="detail-value">{{ formatDate(election.endDate) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Positions:</span>
+              <span class="detail-value">{{ election.positions.length }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Voters:</span>
+              <span class="detail-value">{{ election.voters.length }}</span>
+            </div>
+          </div>
+
+          <div class="election-positions">
+            <h4>Positions:</h4>
+            <div class="positions-list">
+              <span *ngFor="let position of election.positions" class="position-tag">
+                {{ position.title }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="election-controls">
+          <button 
+            *ngIf="election.status === 'scheduled'" 
+            class="btn btn-sm btn-success" 
+            (click)="startElection(election)"
+          >
+            ▶️ Start Election
+          </button>
+          
+          <button 
+            *ngIf="election.status === 'active'" 
+            class="btn btn-sm btn-warning" 
+            (click)="pauseElection(election)"
+          >
+            ⏸️ Pause
+          </button>
+          
+          <button 
+            *ngIf="election.status === 'paused'" 
+            class="btn btn-sm btn-success" 
+            (click)="resumeElection(election)"
+          >
+            ▶️ Resume
+          </button>
+          
+          <button 
+            *ngIf="['active', 'paused'].includes(election.status)" 
+            class="btn btn-sm btn-danger" 
+            (click)="endElection(election)"
+          >
+            🏁 End Election
+          </button>
+
+          <button class="btn btn-sm btn-outline">
+            📊 View Results
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Upcoming Elections -->
+  <section *ngIf="statistics$().upcomingElections.length > 0" class="upcoming-section">
+    <div class="section-header">
+      <h2>Upcoming Elections</h2>
+    </div>
+    
+    <div class="upcoming-list">
+      <div *ngFor="let election of statistics$().upcomingElections" class="upcoming-item">
+        <div class="upcoming-info">
+          <h4>{{ election.title }}</h4>
+          <p>{{ election.description }}</p>
+          <span class="upcoming-date">{{ formatDate(election.startDate) }}</span>
+        </div>
+        <div class="upcoming-actions">
+          <button class="btn btn-sm btn-outline" (click)="toggleEditForm(election)">
+            Edit
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

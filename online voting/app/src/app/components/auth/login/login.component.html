@@ -1,0 +1,69 @@
+<div class="login-container">
+  <div class="login-card">
+    <div class="login-header">
+      <h1>Welcome Back</h1>
+      <p>Sign in to your account to continue</p>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" class="login-form">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          [(ngModel)]="credentials().email"
+          name="email"
+          placeholder="Enter your email"
+          required
+          class="form-input"
+          [class.error]="errorMessage()"
+          (input)="onEmailChange($event.target.value)"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="password-input-container">
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            id="password"
+            [(ngModel)]="credentials().password"
+            name="password"
+            placeholder="Enter your password"
+            required
+            class="form-input password-input"
+            [class.error]="errorMessage()"
+            (input)="onPasswordChange($event.target.value)"
+          >
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            {{ showPassword() ? '👁️' : '👁️‍🗨️' }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="errorMessage()" class="error-message">
+        {{ errorMessage() }}
+      </div>
+
+      <button
+        type="submit"
+        class="login-btn"
+        [disabled]="isLoading()"
+      >
+        <span *ngIf="isLoading()" class="loading-spinner"></span>
+        {{ isLoading() ? 'Signing In...' : 'Sign In' }}
+      </button>
+    </form>
+
+    <div class="login-footer">
+      <p>Don't have an account? <a (click)="goToRegister()" class="link">Sign up here</a></p>
+    </div>
+
+    
+  </div>
+</div>

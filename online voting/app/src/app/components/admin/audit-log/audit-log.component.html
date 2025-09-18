@@ -1,0 +1,243 @@
+<div class="audit-log-container">
+  <!-- Header -->
+  <header class="audit-header">
+    <div class="header-content">
+      <div class="header-info">
+        <h1>Audit Log</h1>
+        <p>Monitor system activities and user actions</p>
+      </div>
+      <div class="header-actions">
+        <button 
+          (click)="toggleFilters()" 
+          class="btn btn-outline"
+          [class.active]="showFilters()"
+        >
+          🔍 Filters
+        </button>
+        <button 
+          (click)="exportLogs()" 
+          class="btn btn-secondary"
+        >
+          📊 Export CSV
+        </button>
+        <a routerLink="/admin" class="btn btn-primary">
+          ← Back to Admin
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters Panel -->
+  <div *ngIf="showFilters()" class="filters-panel">
+    <div class="filters-content">
+      <div class="filter-group">
+        <label for="search">Search</label>
+        <input
+          type="text"
+          id="search"
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange($event.target.value)"
+          placeholder="Search by username, action, or details..."
+          class="filter-input"
+        >
+      </div>
+
+      <div class="filter-group">
+        <label for="severity">Severity</label>
+        <select
+          id="severity"
+          [(ngModel)]="selectedSeverity"
+          (change)="onSeverityChange($any($event.target).value)"
+          class="filter-select"
+        >
+          <option value="all">All Severities</option>
+          <option value="success">Success</option>
+          <option value="info">Info</option>
+          <option value="warning">Warning</option>
+          <option value="error">Error</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="dateRange">Date Range</label>
+        <select
+          id="dateRange"
+          [(ngModel)]="selectedDateRange"
+          (change)="onDateRangeChange($any($event.target).value)"
+          class="filter-select"
+        >
+          <option value="all">All Time</option>
+          <option value="1">Last 24 Hours</option>
+          <option value="7">Last 7 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button (click)="clearFilters()" class="btn btn-outline btn-sm">
+          Clear Filters
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <section class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-content">
+          <h3>{{ filteredLogs().length }}</h3>
+          <p>Total Logs</p>
+        </div>
+      </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <h3>{{ successLogsCount() }}</h3>
+            <p>Success</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-content">
+            <h3>{{ warningLogsCount() }}</h3>
+            <p>Warnings</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">❌</div>
+          <div class="stat-content">
+            <h3>{{ errorLogsCount() }}</h3>
+            <p>Errors</p>
+          </div>
+        </div>
+    </div>
+  </section>
+
+  <!-- Audit Logs Table -->
+  <section class="logs-section">
+    <div class="logs-header">
+      <h2>Audit Logs</h2>
+      <div class="logs-info">
+        <span>Showing {{ getPaginatedLogs().length }} of {{ filteredLogs().length }} entries</span>
+        <div class="items-per-page">
+          <label for="itemsPerPage">Items per page:</label>
+          <select
+            id="itemsPerPage"
+            [(ngModel)]="itemsPerPage"
+            (change)="applyFilters()"
+            class="page-select"
+          >
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading()" class="loading-state">
+      <div class="loading-spinner"></div>
+      <p>Loading audit logs...</p>
+    </div>
+
+    <!-- Logs Table -->
+    <div *ngIf="!isLoading()" class="logs-table-container">
+      <table class="logs-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Details</th>
+            <th>Severity</th>
+            <th>IP Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let log of getPaginatedLogs()" class="log-row">
+            <td class="timestamp">
+              <div class="timestamp-content">
+                <span class="date">{{ log.timestamp | date:'short' }}</span>
+                <span class="time">{{ log.timestamp | date:'shortTime' }}</span>
+              </div>
+            </td>
+            <td class="user">
+              <div class="user-info">
+                <span class="username">{{ log.username }}</span>
+                <span class="user-id">ID: {{ log.userId }}</span>
+              </div>
+            </td>
+            <td class="action">
+              <span class="action-text">{{ log.action }}</span>
+            </td>
+            <td class="details">
+              <span class="details-text" [title]="log.details">{{ log.details }}</span>
+            </td>
+            <td class="severity">
+              <span class="severity-badge" [class]="getSeverityClass(log.severity)">
+                {{ getSeverityIcon(log.severity) }} {{ log.severity | titlecase }}
+              </span>
+            </td>
+            <td class="ip-address">
+              <span class="ip-text">{{ log.ipAddress || 'N/A' }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty State -->
+      <div *ngIf="getPaginatedLogs().length === 0" class="empty-state">
+        <div class="empty-icon">📋</div>
+        <h3>No Logs Found</h3>
+        <p>No audit logs match your current filters.</p>
+        <button (click)="clearFilters()" class="btn btn-primary">
+          Clear Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div *ngIf="!isLoading() && totalPages() > 1" class="pagination">
+      <div class="pagination-info">
+        <span>
+          Page {{ currentPage() }} of {{ totalPages() }} 
+          ({{ filteredLogs().length }} total entries)
+        </span>
+      </div>
+      
+      <div class="pagination-controls">
+        <button 
+          (click)="goToPage(currentPage() - 1)"
+          [disabled]="currentPage() <= 1"
+          class="btn btn-outline btn-sm"
+        >
+          ← Previous
+        </button>
+        
+        <div class="page-numbers">
+          <button
+            *ngFor="let page of getPageNumbers()"
+            (click)="goToPage(page)"
+            [class.active]="page === currentPage()"
+            class="page-btn"
+          >
+            {{ page }}
+          </button>
+        </div>
+        
+        <button 
+          (click)="goToPage(currentPage() + 1)"
+          [disabled]="currentPage() >= totalPages()"
+          class="btn btn-outline btn-sm"
+        >
+          Next →
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

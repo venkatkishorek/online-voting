@@ -1,0 +1,147 @@
+<div class="dashboard-container">
+  <!-- Header -->
+  <header class="dashboard-header">
+    <div class="header-content">
+      <h1>Online Voting & Polling System</h1>
+      <div class="header-actions">
+        <a routerLink="/admin" class="btn btn-primary">Admin Panel</a>
+        
+        <button class="btn btn-outline" (click)="toggleCreatePoll()">
+          {{ showCreatePoll() ? 'Cancel' : 'Create Poll' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Stats -->
+  <section class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-content">
+          <h3>{{ polls$().length }}</h3>
+          <p>Total Polls</p>
+        </div>
+      </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <h3>{{ activePollsCount() }}</h3>
+            <p>Active Polls</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🗳️</div>
+          <div class="stat-content">
+            <h3>{{ totalVotes() }}</h3>
+            <p>Total Votes</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-content">
+            <h3>{{ averageVotesPerPoll() }}</h3>
+            <p>Avg. Votes/Poll</p>
+          </div>
+        </div>
+    </div>
+  </section>
+
+  <!-- Polls Grid -->
+  <section class="polls-section">
+    <h2>Live Poll Results</h2>
+    <div class="polls-grid">
+      <div 
+        *ngFor="let poll of polls$()" 
+        class="poll-card"
+        (click)="selectPoll(poll)"
+        [class.selected]="selectedPoll()?.id === poll.id"
+      >
+        <div class="poll-header">
+          <h3>{{ poll.title }}</h3>
+          <span class="poll-status" [class]="getPollStatusClass(poll)">
+            {{ getPollStatus(poll) }}
+          </span>
+        </div>
+        <p class="poll-description">{{ poll.description }}</p>
+        
+        <div class="poll-stats">
+          <div class="poll-votes">
+            <span class="votes-count">{{ poll.totalVotes }}</span>
+            <span class="votes-label">votes</span>
+          </div>
+          <div class="poll-options-count">
+            {{ poll.options.length }} options
+          </div>
+        </div>
+
+        <!-- Quick Results Preview -->
+        <div class="quick-results">
+          <div 
+            *ngFor="let option of poll.options.slice(0, 2)" 
+            class="result-bar"
+          >
+            <div class="result-label">{{ option.text }}</div>
+            <div class="result-progress">
+              <div 
+                class="result-fill" 
+                [style.width.%]="option.percentage"
+              ></div>
+            </div>
+            <div class="result-percentage">{{ option.percentage }}%</div>
+          </div>
+          <div *ngIf="poll.options.length > 2" class="more-options">
+            +{{ poll.options.length - 2 }} more options
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Poll Details Modal -->
+  <div *ngIf="selectedPoll()" class="modal-overlay" (click)="closePollDetails()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ selectedPoll()!.title }}</h2>
+        <button class="close-btn" (click)="closePollDetails()">&times;</button>
+      </div>
+      
+      <div class="modal-body">
+        <p class="poll-description">{{ selectedPoll()!.description }}</p>
+        
+        <div class="poll-results">
+          <div 
+            *ngFor="let option of selectedPoll()!.options" 
+            class="result-item"
+          >
+            <div class="result-header">
+              <span class="option-text">{{ option.text }}</span>
+              <span class="option-stats">{{ option.votes }} votes ({{ option.percentage }}%)</span>
+            </div>
+            <div class="progress-bar">
+              <div 
+                class="progress-fill" 
+                [style.width.%]="option.percentage"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="poll-summary">
+          <div class="summary-item">
+            <strong>Total Votes:</strong> {{ selectedPoll()!.totalVotes }}
+          </div>
+          <div class="summary-item">
+            <strong>Created:</strong> {{ selectedPoll()!.createdAt | date:'medium' }}
+          </div>
+          <div class="summary-item">
+            <strong>Status:</strong> 
+            <span [class]="getPollStatusClass(selectedPoll()!)">
+              {{ getPollStatus(selectedPoll()!) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
